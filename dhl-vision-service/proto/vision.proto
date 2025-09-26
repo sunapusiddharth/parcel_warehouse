@@ -1,0 +1,85 @@
+
+syntax = "proto3";
+
+package logistics.v1;
+
+// Sent by Project 1 (Vision Service) for every scanned parcel
+message ParcelScanEvent {
+  // Unique ID for this scan instance (UUID4)
+  string scan_id = 1;
+
+  // Tracking number from barcode (e.g., DHL1234567890)
+  string parcel_id = 2;
+
+  // Type of barcode decoded
+  enum BarcodeType {
+    BARCODE_TYPE_UNSPECIFIED = 0;
+    CODE128 = 1;
+    CODE39 = 2;
+    QR_CODE = 3;
+    DATA_MATRIX = 4;
+  }
+  BarcodeType barcode_type = 3;
+
+  // Validated destination code (e.g., DE-BER-10115)
+  string destination_code = 4;
+
+  // Service level from label or WMS lookup
+  enum ServiceLevel {
+    SERVICE_LEVEL_UNSPECIFIED = 0;
+    EXPRESS = 1;      // Next flight / guaranteed
+    ECONOMY = 2;      // Standard ground
+    SAME_DAY = 3;     // Same-day delivery
+  }
+  ServiceLevel service_level = 5;
+
+  // Physical dimensions in centimeters [L, W, H]
+  repeated float dimensions_cm = 6; // must have exactly 3 values
+
+  // Weight in kilograms
+  float weight_kg = 7;
+
+  // Special handling flags
+  bool is_fragile = 8;
+  bool is_hazardous = 9;
+
+  // Parcel form factor
+  enum ParcelType {
+    PARCEL_TYPE_UNSPECIFIED = 0;
+    BOX = 1;
+    ENVELOPE = 2;
+    POLYBAG = 3;
+    IRREGULAR = 4;
+  }
+  ParcelType parcel_type = 10;
+
+  // Label readability
+  enum LabelQuality {
+    LABEL_QUALITY_UNSPECIFIED = 0;
+    CLEAR = 1;
+    BLURRY = 2;
+    TORN = 3;
+    MISSING = 4;
+  }
+  LabelQuality label_quality = 11;
+
+  // Confidence scores (0.0 to 1.0) for critical fields
+  map<string, float> confidence_scores = 12;
+
+  // Monotonic timestamp in nanoseconds (Unix epoch)
+  uint64 timestamp_ns = 13;
+
+  // IDs of cameras that contributed to this scan
+  repeated string camera_ids = 14;
+}
+
+// Streaming service: Project 1 pushes scans to Project 2
+service VisionService {
+  // Bidirectional stream for low-latency processing
+  rpc StreamScans(stream ParcelScanEvent) returns (stream ScanAck);
+}
+
+message ScanAck {
+  string scan_id = 1;
+  bool accepted = 2; // true if Project 2 processed it
+}

@@ -1,0 +1,18 @@
+cameras:
+  - id: "top"
+    uri: "pylon://192.168.1.10"
+  - id: "side"
+    uri: "v4l2:///dev/video0"
+  - id: "test"
+    uri: "test_video.mp4"
+scale:
+  type: "tcp"
+  address: "127.0.0.1:5000"
+ai_model:
+  path: "models/label_classifier.onnx"
+  confidence_threshold: 0.7
+grpc:
+  bind_addr: "0.0.0.0:50051"
+trigger:
+  type: "mock"
+  mock_interval_ms: 2000

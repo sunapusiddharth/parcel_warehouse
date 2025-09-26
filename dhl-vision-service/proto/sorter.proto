@@ -1,0 +1,78 @@
+
+syntax = "proto3";
+
+package logistics.v1;
+
+import "vision.proto";
+
+// Sent by Project 2 when a parcel is assigned to a logical bin
+message BinAssignmentEvent {
+  string scan_id = 1;                    // Links to ParcelScanEvent
+  string parcel_id = 2;
+
+  // Logical bin ID (not physical container)
+  string assigned_bin_id = 3;            // e.g., "BIN-BER-EXP-042"
+
+  // Aggregated destination group for staging
+  string destination_group = 4;          // e.g., "DE-BER-EXPRESS"
+
+  // Staging zone type (drives WMS behavior)
+  enum StagingZoneType {
+    STAGING_ZONE_TYPE_UNSPECIFIED = 0;
+    HOT = 1;        // Departure < 30 min
+    MEDIUM = 2;     // 30–90 min
+    COLD = 3;       // >90 min
+    FRAGILE = 4;    // Dedicated fragile zone
+    OVERFLOW = 5;   // Emergency
+  }
+  StagingZoneType staging_zone_type = 5;
+
+  // TMS departure window (ISO 8601 interval)
+  string tms_departure_window = 6;       // e.g., "22:00–22:30"
+
+  // Inherited from vision
+  bool contains_fragile = 7;
+  uint32 max_stack_height = 8;           // 1 for fragile, 2–4 for standard
+
+  // Physical actuation info (for PLC)
+  uint32 sorter_chute_id = 9;            // Physical chute number
+  uint64 actuation_encoder_tick = 10;    // Exact encoder position
+
+  // When decision was made
+  uint64 decision_timestamp_ns = 11;
+}
+
+// Sent when a physical bin reaches capacity
+message BinFillEvent {
+  string bin_id = 1;                     // Physical bin ID (scanned)
+  string logical_bin_id = 2;             // From BinAssignmentEvent
+  uint32 fill_level_percent = 3;         // 0–100
+  uint32 parcel_count = 4;
+  uint64 first_parcel_timestamp_ns = 5;
+  uint64 last_parcel_timestamp_ns = 6;
+
+  enum BinStatus {
+    BIN_STATUS_UNSPECIFIED = 0;
+    ACTIVE = 1;
+    FULL = 2;
+    STALE = 3;
+  }
+  BinStatus status = 7;
+}
+
+// WMS event stream
+service WmsEventStream {
+  // Project 2 publishes events to WMS
+  rpc PublishEvents(stream WmsEvent) returns (EventAck);
+}
+
+message WmsEvent {
+  oneof event {
+    BinAssignmentEvent bin_assignment = 1;
+    BinFillEvent bin_fill = 2;
+  }
+}
+
+message EventAck {
+  bool received = 1;
+}

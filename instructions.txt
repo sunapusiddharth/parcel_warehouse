@@ -1,0 +1,21 @@
+# Build
+cargo build
+
+# Run (will use mock data)
+cargo run
+```
+
+In another terminal, test with `grpcurl`:
+```bash
+# Install grpcurl
+go install github.com/fullstorydev/grpcurl/cmd/grpcurl@latest
+
+# Test
+grpcurl -plaintext localhost:50051 list
+```
+
+You should see:
+```
+logistics.v1.VisionService
+
+
